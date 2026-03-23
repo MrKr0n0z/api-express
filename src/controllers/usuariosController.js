@@ -1,4 +1,11 @@
-const supabase = require('../config/supabase'); // Importamos la conexión real [cite: 271]
+const supabase = require('../config/supabase');
+
+const construirPayload = (body) => {
+    const payload = {};
+    if (body.nombre !== undefined) payload.nombre = body.nombre;
+    if (body.numero_control !== undefined) payload.numero_control = body.numero_control;
+    return payload;
+};
 
 // GET - Listar todos
 const listarUsuarios = async (req, res) => {
@@ -9,10 +16,15 @@ const listarUsuarios = async (req, res) => {
 
 // GET - Obtener por ID
 const obtenerUsuario = async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ mensaje: 'ID inválido' });
+    }
+
     const { data, error } = await supabase
         .from('practica')
         .select('*') 
-        .eq('id', req.params.id) 
+        .eq('id', id) 
         .single(); 
 
     if (error) return res.status(404).json({ mensaje: 'No encontrado' }); 
@@ -21,12 +33,13 @@ const obtenerUsuario = async (req, res) => {
 
 // POST - Crear registro
 const crearUsuario = async (req, res) => {
-    // Aquí cambiamos email/edad por numero_control según tu base de datos
-    const { nombre, numero_control } = req.body; 
+    const payload = construirPayload(req.body);
     
     const { data, error } = await supabase
         .from('practica')
-        .insert([{ nombre, numero_control }]); 
+        .insert([payload])
+        .select()
+        .single(); 
 
     if (error) return res.status(500).json({ mensaje: error.message });
     res.status(201).json(data); 
@@ -34,10 +47,22 @@ const crearUsuario = async (req, res) => {
 
 // PUT - Actualizar registro
 const actualizarUsuario = async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ mensaje: 'ID inválido' });
+    }
+
+    const payload = construirPayload(req.body);
+    if (Object.keys(payload).length === 0) {
+        return res.status(400).json({ mensaje: 'No hay campos válidos para actualizar' });
+    }
+
     const { data, error } = await supabase
         .from('practica')
-        .update(req.body) 
-        .eq('id', req.params.id); 
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .single(); 
 
     if (error) return res.status(500).json({ mensaje: error.message }); 
     res.json(data); 
@@ -45,10 +70,15 @@ const actualizarUsuario = async (req, res) => {
 
 // DELETE - Eliminar registro
 const eliminarUsuario = async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ mensaje: 'ID inválido' });
+    }
+
     const { error } = await supabase
         .from('practica')
         .delete() 
-        .eq('id', req.params.id); 
+        .eq('id', id); 
 
     if (error) return res.status(500).json({ mensaje: error.message });
     res.json({ mensaje: 'Eliminado' });
