@@ -1,3 +1,5 @@
+const usuarios = require('../data/usuarios');
+
 const listarUsuarios = (req, res) => {
 let resultado = [...usuarios];
 if (req.query.edadMin) {
