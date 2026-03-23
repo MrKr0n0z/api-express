@@ -1,54 +1,63 @@
-const usuarios = require('../data/usuarios');
+const supabase = require('../config/supabase'); // Importamos la conexión real [cite: 271]
 
-const listarUsuarios = (req, res) => {
-let resultado = [...usuarios];
-if (req.query.edadMin) {
-resultado = resultado.filter(u => u.edad >= parseInt(req.query.edadMin));
-}
-if (req.query.nombre) {
-const termino = req.query.nombre.toLowerCase();
-resultado = resultado.filter(u => u.nombre.toLowerCase().includes(termino));
-}
-res.json({ exito: true, total: resultado.length, datos: resultado });
+// GET - Listar todos
+const listarUsuarios = async (req, res) => {
+    const { data, error } = await supabase.from('practica').select('*'); // Apuntamos a 'practica' en lugar de 'usuarios'
+    if (error) return res.status(500).json({ mensaje: error.message }); 
+    res.json(data); 
 };
-const obtenerUsuario = (req, res) => {
-const id = parseInt(req.params.id);
-const usuario = usuarios.find(u => u.id === id);
-if (!usuario) {
-return res.status(404).json({ exito: false, mensaje: 'Usuario no encontrado' });
-}
-res.json({ exito: true, datos: usuario });
+
+// GET - Obtener por ID
+const obtenerUsuario = async (req, res) => {
+    const { data, error } = await supabase
+        .from('practica')
+        .select('*') 
+        .eq('id', req.params.id) 
+        .single(); 
+
+    if (error) return res.status(404).json({ mensaje: 'No encontrado' }); 
+    res.json(data); 
 };
-const crearUsuario = (req, res) => {
-const { nombre, email, edad } = req.body;
-const emailExiste = usuarios.some(u => u.email === email);
-if (emailExiste) {
-return res.status(409).json({ exito: false, mensaje: 'Email ya registrado' });
-}
-const nuevoUsuario = { id: Date.now(), nombre, email, edad: edad || null };
-usuarios.push(nuevoUsuario);
-res.status(201).json({ exito: true, mensaje: 'Usuario creado', datos: nuevoUsuario });
+
+// POST - Crear registro
+const crearUsuario = async (req, res) => {
+    // Aquí cambiamos email/edad por numero_control según tu base de datos
+    const { nombre, numero_control } = req.body; 
+    
+    const { data, error } = await supabase
+        .from('practica')
+        .insert([{ nombre, numero_control }]); 
+
+    if (error) return res.status(500).json({ mensaje: error.message });
+    res.status(201).json(data); 
 };
-const actualizarUsuario = (req, res) => {
-const id = parseInt(req.params.id);
-const index = usuarios.findIndex(u => u.id === id);
-if (index === -1) {
-return res.status(404).json({ exito: false, mensaje: 'Usuario no encontrado' });
-}
-// Spread: mezcla datos existentes con los nuevos (sin sobreescribir el id)
-const { id: _ignorado, ...cambios } = req.body;
-usuarios[index] = { ...usuarios[index], ...cambios };
-res.json({ exito: true, datos: usuarios[index] });
+
+// PUT - Actualizar registro
+const actualizarUsuario = async (req, res) => {
+    const { data, error } = await supabase
+        .from('practica')
+        .update(req.body) 
+        .eq('id', req.params.id); 
+
+    if (error) return res.status(500).json({ mensaje: error.message }); 
+    res.json(data); 
 };
-const eliminarUsuario = (req, res) => {
-const id = parseInt(req.params.id);
-const index = usuarios.findIndex(u => u.id === id);
-if (index === -1) {
-return res.status(404).json({ exito: false, mensaje: 'Usuario no encontrado' });
-}
-usuarios.splice(index, 1);
-res.json({ exito: true, mensaje: 'Usuario eliminado correctamente' });
+
+// DELETE - Eliminar registro
+const eliminarUsuario = async (req, res) => {
+    const { error } = await supabase
+        .from('practica')
+        .delete() 
+        .eq('id', req.params.id); 
+
+    if (error) return res.status(500).json({ mensaje: error.message });
+    res.json({ mensaje: 'Eliminado' });
 };
-// Exportar todo al final del archivo
-module.exports = { listarUsuarios, obtenerUsuario, crearUsuario, actualizarUsuario,
-eliminarUsuario };
+
+module.exports = {
+    listarUsuarios,
+    obtenerUsuario,
+    crearUsuario,
+    actualizarUsuario,
+    eliminarUsuario
+}; 
